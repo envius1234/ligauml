@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Liga UML — Portal de Equipos</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #080c10; --bg2: #0d1218; --bg3: #131920;
+    --border: rgba(255,255,255,0.07);
+    --accent: #00e5ff; --accent2: #ff3d57; --accent3: #ffe600;
+    --text: #e8edf2; --muted: #5a6a7a; --card: #0f1620;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text); font-family:'DM Sans',sans-serif; min-height:100vh; overflow-x:hidden; }
+
+  /* Header */
+  header {
+    background:var(--bg2); border-bottom:1px solid var(--border);
+    padding:0 32px; display:flex; align-items:center; justify-content:space-between;
+    height:64px; position:sticky; top:0; z-index:100;
+  }
+  .header-logo { font-family:'Bebas Neue',sans-serif; font-size:28px; letter-spacing:5px; color:var(--accent); }
+  .header-user { display:flex; align-items:center; gap:12px; }
+  .user-avatar {
+    width:36px; height:36px; border-radius:50%;
+    background:linear-gradient(135deg,var(--accent),#006e7f);
+    display:flex; align-items:center; justify-content:center;
+    font-family:'Bebas Neue',sans-serif; font-size:16px; color:#000;
+  }
+  .user-name { font-size:14px; color:var(--text); }
+  .user-team { font-size:11px; color:var(--muted); }
+
+  /* Nav */
+  nav { background:var(--bg2); border-bottom:1px solid var(--border); padding:0 32px; display:flex; }
+  .nav-item {
+    padding:14px 24px; font-size:12px; letter-spacing:2px; text-transform:uppercase;
+    color:var(--muted); cursor:pointer; border-bottom:2px solid transparent; transition:all 0.2s;
+  }
+  .nav-item:hover { color:var(--text); }
+  .nav-item.active { color:var(--accent); border-bottom-color:var(--accent); }
+
+  main { padding:32px; max-width:1200px; margin:0 auto; }
+
+  .section { display:none; }
+  .section.active { display:block; animation:fadeIn 0.3s ease; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+  .section-header { display:flex; align-items:baseline; gap:16px; margin-bottom:28px; }
+  .section-title { font-family:'Bebas Neue',sans-serif; font-size:36px; letter-spacing:4px; color:var(--text); }
+  .section-badge { background:var(--accent); color:#000; font-size:10px; font-weight:600; letter-spacing:2px; padding:3px 8px; text-transform:uppercase; }
+
+  /* TABLE */
+  .table-wrapper { background:var(--card); border:1px solid var(--border); overflow:auto; }
+  table { width:100%; border-collapse:collapse; }
+  thead tr { background:#0a1520; }
+  th { padding:12px 16px; font-size:10px; letter-spacing:2px; text-transform:uppercase; color:var(--muted); text-align:left; font-weight:600; border-bottom:1px solid var(--border); }
+  tbody tr { border-bottom:1px solid var(--border); transition:background 0.15s; }
+  tbody tr:last-child { border-bottom:none; }
+  tbody tr:hover { background:rgba(0,229,255,0.03); }
+  tbody tr.my-team { background:rgba(0,229,255,0.06); border-left:3px solid var(--accent); }
+  td { padding:14px 16px; font-size:14px; }
+  .pos { font-family:'Space Mono',monospace; color:var(--muted); font-size:12px; }
+  .pos.top3 { color:var(--accent3); font-weight:700; }
+  .team-cell { display:flex; align-items:center; gap:12px; }
+  .team-badge { width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-family:'Bebas Neue',sans-serif; font-size:11px; color:#000; flex-shrink:0; }
+  .pts { font-family:'Space Mono',monospace; font-size:16px; font-weight:700; color:var(--accent); }
+  .stat { font-family:'Space Mono',monospace; font-size:13px; }
+  .form-dots { display:flex; gap:3px; }
+  .dot { width:8px; height:8px; border-radius:50%; }
+  .dot.w { background:#00c853; } .dot.d { background:var(--accent3); } .dot.l { background:var(--accent2); }
+  .budget { font-family:'Space Mono',monospace; font-size:13px; color:#00c853; font-weight:700; }
+
+  /* LINEUPS */
+  .lineup-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:20px; }
+  @media(max-width:900px){.lineup-grid{grid-template-columns:1fr 1fr;}}
+  @media(max-width:560px){.lineup-grid{grid-template-columns:1fr;}}
+
+  .lineup-card { background:var(--card); border:1px solid var(--border); overflow:hidden; }
+  .lineup-card-header {
+    padding:16px 20px; background:#0a1520; border-bottom:1px solid var(--border);
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  .lineup-team { font-family:'Bebas Neue',sans-serif; font-size:20px; letter-spacing:2px; }
+  .lineup-count { font-family:'Space Mono',monospace; font-size:11px; color:var(--muted); }
+
+  .player-row { display:grid; grid-template-columns:28px 1fr auto; align-items:center; gap:12px; padding:10px 18px; border-bottom:1px solid var(--border); transition:background 0.15s; }
+  .player-row:last-child { border-bottom:none; }
+  .player-row:hover { background:rgba(0,229,255,0.03); }
+  .player-num { font-family:'Space Mono',monospace; font-size:11px; color:var(--muted); text-align:center; }
+  .player-info { display:flex; flex-direction:column; gap:2px; }
+  .player-name { font-size:13px; font-weight:500; color:var(--text); }
+  .player-tag { font-size:10px; letter-spacing:1px; text-transform:uppercase; font-weight:600; }
+  .player-tag.copa { color:#a855f7; }
+  .player-tag.liga { color:var(--accent3); }
+  .player-tag.pot  { color:var(--accent2); }
+  .player-rating { font-family:'Space Mono',monospace; font-size:13px; font-weight:700; padding:3px 8px; border-radius:2px; }
+  .rating-high { color:#00c853; background:rgba(0,200,83,0.1); }
+  .rating-mid  { color:var(--accent3); background:rgba(255,230,0,0.1); }
+  .rating-low  { color:var(--muted); background:rgba(90,106,122,0.1); }
+
+  /* MI EQUIPO */
+  .my-team-header { display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:16px; margin-bottom:24px; }
+  .stat-card { background:var(--card); border:1px solid var(--border); padding:20px; text-align:center; }
+  .stat-card .big { font-family:'Bebas Neue',sans-serif; font-size:48px; color:var(--accent); line-height:1; }
+  .stat-card .big.green { color:#00c853; font-size:36px; }
+  .stat-card .label { font-size:10px; letter-spacing:2px; color:var(--muted); text-transform:uppercase; margin-top:4px; }
+
+  /* TRANSFERS */
+  .transfers-controls { display:flex; gap:12px; flex-wrap:wrap; }
+  .filter-btn { background:var(--bg3); border:1px solid var(--border); color:var(--muted); padding:8px 18px; font-size:11px; letter-spacing:2px; text-transform:uppercase; cursor:pointer; transition:all 0.2s; }
+  .filter-btn.active,.filter-btn:hover { background:var(--accent); color:#000; border-color:var(--accent); }
+  .transfer-list { display:flex; flex-direction:column; gap:8px; }
+  .transfer-row { background:var(--card); border:1px solid var(--border); padding:16px 20px; display:grid; grid-template-columns:auto 1fr auto auto; align-items:center; gap:16px; transition:border-color 0.2s; }
+  .transfer-row:hover { border-color:rgba(0,229,255,0.2); }
+  .transfer-type { font-size:10px; font-weight:700; letter-spacing:2px; text-transform:uppercase; padding:4px 8px; }
+  .transfer-type.buy { background:rgba(0,200,83,0.15); color:#00c853; }
+  .transfer-type.sell { background:rgba(255,61,87,0.15); color:var(--accent2); }
+  .transfer-player { font-weight:500; }
+  .transfer-player small { display:block; font-size:11px; color:var(--muted); margin-top:2px; }
+  .transfer-club { font-size:12px; color:var(--muted); }
+  .transfer-amount { font-family:'Space Mono',monospace; font-size:14px; font-weight:700; }
+  .transfer-amount.buy { color:#00c853; } .transfer-amount.sell { color:var(--accent2); }
+  .btn-add { background:var(--accent); color:#000; border:none; padding:10px 24px; font-family:'Bebas Neue',sans-serif; font-size:16px; letter-spacing:2px; cursor:pointer; transition:all 0.2s; }
+  .btn-add:hover { background:#00bcd4; }
+
+  /* MODAL */
+  .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.75); backdrop-filter:blur(4px); display:flex; align-items:center; justify-content:center; z-index:999; opacity:0; pointer-events:none; transition:opacity 0.2s; }
+  .modal-overlay.open { opacity:1; pointer-events:all; }
+  .modal { background:var(--bg2); border:1px solid var(--border); border-top:3px solid var(--accent); padding:36px 32px; width:420px; transform:translateY(20px); transition:transform 0.2s; }
+  .modal-overlay.open .modal { transform:translateY(0); }
+  .modal h3 { font-family:'Bebas Neue',sans-serif; font-size:24px; letter-spacing:3px; margin-bottom:24px; }
+  .modal input,.modal select { width:100%; background:var(--bg3); border:1px solid var(--border); color:var(--text); padding:12px 14px; margin-bottom:12px; font-family:'DM Sans',sans-serif; font-size:14px; outline:none; }
+  .modal input:focus,.modal select:focus { border-color:var(--accent); }
+  .modal select option { background:var(--bg3); }
+  .modal-btns { display:flex; gap:10px; margin-top:8px; }
+  .btn-cancel { flex:1; background:transparent; border:1px solid var(--border); color:var(--muted); padding:12px; cursor:pointer; font-size:14px; transition:all 0.2s; }
+  .btn-cancel:hover { border-color:var(--accent2); color:var(--accent2); }
+  .btn-confirm { flex:2; background:var(--accent); color:#000; border:none; padding:12px; cursor:pointer; font-family:'Bebas Neue',sans-serif; font-size:18px; letter-spacing:2px; transition:background 0.2s; }
+  .btn-confirm:hover { background:#00bcd4; }
+
+  ::-webkit-scrollbar{width:6px} ::-webkit-scrollbar-track{background:var(--bg)} ::-webkit-scrollbar-thumb{background:#1e2d3d;border-radius:3px}
+</style>
+</head>
+<body>
+
+<div id="app">
+  <header>
+    <div class="header-logo">LIGA <span style="color:var(--muted);font-size:16px;letter-spacing:2px;font-family:'DM Sans',sans-serif;margin-left:8px;">UML</span></div>
+    <div class="header-user">
+      <div class="user-avatar">L</div>
+      <div>
+        <div class="user-name">Liga UML</div>
+        <div class="user-team">Portal de Equipos</div>
+      </div>
+    </div>
+  </header>
+
+  <nav>
+    <div class="nav-item active" onclick="switchTab('tabla',this)">⬛ Tabla</div>
+    <div class="nav-item" onclick="switchTab('alineaciones',this)">👥 Alineaciones</div>
+    <div class="nav-item" onclick="switchTab('transferencias',this)">🔄 Compras &amp; Ventas</div>
+    <div class="nav-item" onclick="switchTab('miequipo',this)">🏆 Mi Equipo</div>
+  </nav>
+
+  <main>
+    <!-- TABLA -->
+    <div class="section active" id="sec-tabla">
+      <div class="section-header">
+        <div class="section-title">Tabla de Posiciones</div>
+        <div class="section-badge">Jornada 14</div>
+      </div>
+      <div class="table-wrapper">
+        <table>
+          <thead><tr>
+            <th>#</th><th>Equipo</th><th>PJ</th><th>G</th><th>E</th><th>P</th>
+            <th>GF</th><th>GC</th><th>DIF</th><th>FORMA</th><th>PTS</th><th>💰 PRESUPUESTO</th>
+          </tr></thead>
+          <tbody id="tabla-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ALINEACIONES -->
+    <div class="section" id="sec-alineaciones">
+      <div class="section-header">
+        <div class="section-title">Plantillas</div>
+        <div class="section-badge">20 Jugadores</div>
+      </div>
+      <div class="lineup-grid" id="lineup-grid"></div>
+    </div>
+
+    <!-- TRANSFERENCIAS -->
+    <div class="section" id="sec-transferencias">
+      <div class="section-header">
+        <div class="section-title">Compras &amp; Ventas</div>
+        <div class="section-badge" id="transfer-count">0 movimientos</div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:12px;">
+        <div class="transfers-controls">
+          <button class="filter-btn active" onclick="filterTransfers('all',this)">TODOS</button>
+          <button class="filter-btn" onclick="filterTransfers('buy',this)">COMPRAS</button>
+          <button class="filter-btn" onclick="filterTransfers('sell',this)">VENTAS</button>
+        </div>
+        <button class="btn-add" onclick="openModal()">+ REGISTRAR MOVIMIENTO</button>
+      </div>
+      <div class="transfer-list" id="transfer-list"></div>
+    </div>
+
+    <!-- MI EQUIPO -->
+    <div class="section" id="sec-miequipo">
+      <div class="section-header">
+        <div class="section-title">Mi Equipo</div>
+        <div class="section-badge">Santa Teresa FC</div>
+      </div>
+      <div class="my-team-header">
+        <div class="stat-card"><div class="big">27</div><div class="label">Puntos</div></div>
+        <div class="stat-card"><div class="big">3°</div><div class="label">Posición</div></div>
+        <div class="stat-card"><div class="big">22</div><div class="label">Goles</div></div>
+        <div class="stat-card"><div class="big green">$6.3M</div><div class="label">Presupuesto</div></div>
+      </div>
+      <div id="my-squad-list"></div>
+    </div>
+  </main>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <h3>NUEVO MOVIMIENTO</h3>
+    <select id="m-type">
+      <option value="buy">Compra de jugador</option>
+      <option value="sell">Venta de jugador</option>
+    </select>
+    <input type="text" id="m-player" placeholder="Nombre del jugador" />
+    <input type="text" id="m-club" placeholder="Club (origen/destino)" />
+    <input type="text" id="m-amount" placeholder="Monto (ej: $150,000)" />
+    <input type="text" id="m-date" placeholder="Fecha (ej: 03/06/2026)" />
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal()">Cancelar</button>
+      <button class="btn-confirm" onclick="addTransfer()">CONFIRMAR</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const teams = [
+    { name:"Isla Esmeralda FC",   pts:34, pj:14, g:10, e:4, p:0,  gf:32, gc:11, form:['w','w','w','d','w'], color:'#00e5a0', budget:73.7 },
+    { name:"Inter de America FC", pts:30, pj:14, g:9,  e:3, p:2,  gf:28, gc:14, form:['w','w','l','w','d'], color:'#3b82f6', budget:5.7  },
+    { name:"Santa Teresa FC",     pts:27, pj:14, g:8,  e:3, p:3,  gf:22, gc:16, form:['w','d','w','l','w'], color:'#00e5ff', budget:6.3, mine:true },
+    { name:"Curva Sud",           pts:22, pj:14, g:6,  e:4, p:4,  gf:18, gc:20, form:['l','w','d','w','l'], color:'#ffe600', budget:1.7  },
+    { name:"Gladiadores FC",      pts:19, pj:14, g:5,  e:4, p:5,  gf:17, gc:22, form:['d','l','w','l','d'], color:'#ff3d57', budget:1.5  },
+    { name:"Black Devil",         pts:15, pj:14, g:4,  e:3, p:7,  gf:13, gc:26, form:['l','l','w','d','l'], color:'#a855f7', budget:1.6  },
+    { name:"Callejeros FC",       pts:8,  pj:14, g:2,  e:2, p:10, gf:9,  gc:34, form:['l','l','l','d','l'], color:'#f97316', budget:0.6  },
+  ];
+
+  const lineups = [
+    { team:"Isla Esmeralda FC", color:"#00e5a0", players:[
+      {name:"Burkardt",rating:82},{name:"Rashford",rating:82},{name:"I. Williams",rating:81},
+      {name:"Isi",rating:80},{name:"David Soria",rating:80},{name:"B. Sesko",rating:80},
+      {name:"Ratiu",rating:80},{name:"R. Rios",rating:78},{name:"Maeda",rating:78},
+      {name:"Fidalgo",rating:78},{name:"Asencio",rating:78},{name:"E. Quaresma",rating:77},
+      {name:"Tavares",rating:76},{name:"Zafeiris",rating:76},{name:"Barreiro",rating:76},
+      {name:"Gomez",rating:75},{name:"Adama Traore",rating:75},{name:"Mika Marmol",rating:74},
+      {name:"G. Arias",rating:74},{name:"F. Doucure",rating:70}
+    ]},
+    { team:"Inter de America FC", color:"#3b82f6", players:[
+      {name:"Hermansen",rating:75,tag:"Portero Copa"},{name:"Becker",rating:72},{name:"Nzingoula",rating:70},
+      {name:"Goller",rating:64},{name:"Yilmaz",rating:80},{name:"Justvan",rating:73},
+      {name:"Gazzaniga",rating:78,tag:"Liga"},{name:"Berg",rating:79},{name:"Baku",rating:78},
+      {name:"Cucho",rating:79},{name:"Pubill",rating:78},{name:"Luis Henrique",rating:78},
+      {name:"Edson Alvarez",rating:78},{name:"Simons",rating:82},{name:"Hincapie",rating:83},
+      {name:"Kerkez",rating:81},{name:"Chiesa",rating:80},{name:"Pavlidis",rating:83},
+      {name:"Bombito",rating:75},{name:"K. Thuram",rating:81}
+    ]},
+    { team:"Santa Teresa FC", color:"#00e5ff", players:[
+      {name:"Lookman",rating:null},{name:"Estevao",rating:79},{name:"G. Martin",rating:77},
+      {name:"T. Savanier",rating:75},{name:"G. Silva",rating:73},{name:"K. Fayad",rating:70},
+      {name:"N. Mbuku",rating:70},{name:"A. Mendy",rating:70},{name:"Inigo",rating:null},
+      {name:"E. Tchato",rating:70},{name:"Camavinga",rating:null},{name:"T. Sainte-Luce",rating:69},
+      {name:"Bayindir",rating:75,tag:"Portero Copa"},{name:"Musso",rating:80},{name:"Balde",rating:null},
+      {name:"F. Kessie",rating:79},{name:"Malo Gusto",rating:79},{name:"Ibanez",rating:82},
+      {name:"Sane",rating:82},{name:"Sucic",rating:76}
+    ]},
+    { team:"Curva Sud", color:"#ffe600", players:[
+      {name:"I. Provedel",rating:83},{name:"Okafor",rating:76},{name:"A. Diao",rating:76},
+      {name:"I. Aspas",rating:82},{name:"Elanga",rating:79},{name:"J. Yeboah",rating:72},
+      {name:"Luismi",rating:69},{name:"Joaquin",rating:70},{name:"I. Merino",rating:69},
+      {name:"D. Lorenzo",rating:70},{name:"C. Puga",rating:69},{name:"Tomori",rating:81},
+      {name:"Oosterwolde",rating:76},{name:"D. Murillo",rating:67},{name:"Nandez",rating:77},
+      {name:"R. Veiga",rating:78},{name:"Mojica",rating:77},{name:"J. Vagnoman",rating:75},
+      {name:"Douglas Luiz",rating:79},{name:"Flekken",rating:78,tag:"Portero Copa"}
+    ]},
+    { team:"Gladiadores FC", color:"#ff3d57", players:[
+      {name:"Weasley",rating:78},{name:"Endrick",rating:78},{name:"Vandevoordt",rating:76},
+      {name:"I. Jakobs",rating:75},{name:"H. Evjen",rating:75},{name:"M. van Ewijk",rating:75},
+      {name:"Manuel Ugarte",rating:78},{name:"Bade",rating:78},{name:"St. Juste",rating:75},
+      {name:"Van de Ven",rating:82},{name:"M. Nakamba",rating:70},{name:"J. Lowe",rating:70},
+      {name:"Augus Aydin",rating:null},{name:"S. Nypan",rating:70},{name:"M. Bettinelli",rating:70},
+      {name:"N. Chalobah",rating:69},{name:"S. Ingelsson",rating:69},{name:"I. Ugbo",rating:68},
+      {name:"D. Iorfa",rating:68},{name:"Lee Jae-sung",rating:76}
+    ]},
+    { team:"Black Devil", color:"#a855f7", players:[
+      {name:"Burki",rating:76,tag:"Portero Copa"},{name:"Vergrubben",rating:80},
+      {name:"Zambo-Anguissa",rating:83},{name:"Timber",rating:80},{name:"Klosterman",rating:78},
+      {name:"Bonny",rating:78},{name:"Hato",rating:78},{name:"Barco",rating:78},
+      {name:"Kossounou",rating:80},{name:"Alaba",rating:80},{name:"Amoura",rating:80},
+      {name:"Nusa",rating:78},{name:"Cornet",rating:73},{name:"Teuchert",rating:68},
+      {name:"Antonio Silva",rating:77},{name:"Baumgart",rating:69},{name:"Heibert",rating:68},
+      {name:"Totland",rating:68},{name:"Reese",rating:75},{name:"Tete",rating:78}
+    ]},
+    { team:"Callejeros FC", color:"#f97316", players:[
+      {name:"Abde",rating:80},{name:"Hojlund",rating:77},{name:"Medina",rating:71},
+      {name:"Puertas",rating:72},{name:"Fernandez",rating:69},{name:"Luna Diale",rating:72},
+      {name:"Neva",rating:71},{name:"Sanchez",rating:68},{name:"Vallejo",rating:71},
+      {name:"Gamez",rating:69},{name:"Nubel",rating:80,tag:"Portero"},{name:"Ousmane Diao",rating:72},
+      {name:"Ramazani",rating:75},{name:"Pavlovic",rating:77},{name:"Lopez",rating:68},
+      {name:"Mellot",rating:71},{name:"Quintero",rating:76},{name:"Conceicao",rating:79},
+      {name:"Brobbey",rating:77},{name:"Rafael Romo",rating:72,tag:"Portero Copa"}
+    ]},
+  ];
+
+  let transfers = [];
+  let activeFilter = 'all';
+
+  function switchTab(name, el) {
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById('sec-' + name).classList.add('active');
+  }
+
+  function renderAll() {
+    renderTabla();
+    renderLineups();
+    renderMyTeam();
+    renderTransfers();
+  }
+
+  function renderTabla() {
+    const tbody = document.getElementById('tabla-body');
+    tbody.innerHTML = '';
+    teams.forEach((t, i) => {
+      const dif = t.gf - t.gc;
+      const posClass = i < 3 ? 'top3' : '';
+      const rowClass = t.mine ? 'my-team' : '';
+      const dots = t.form.map(f => `<div class="dot ${f}"></div>`).join('');
+      tbody.innerHTML += `
+        <tr class="${rowClass}">
+          <td><span class="pos ${posClass}">${i+1}</span></td>
+          <td><div class="team-cell">
+            <div class="team-badge" style="background:${t.color}">${t.name.substring(0,2).toUpperCase()}</div>
+            <span>${t.name}${t.mine?' ★':''}</span>
+          </div></td>
+          <td class="stat">${t.pj}</td><td class="stat">${t.g}</td>
+          <td class="stat">${t.e}</td><td class="stat">${t.p}</td>
+          <td class="stat">${t.gf}</td><td class="stat">${t.gc}</td>
+          <td class="stat" style="color:${dif>0?'#00c853':dif<0?'var(--accent2)':'var(--muted)'}">${dif>0?'+':''}${dif}</td>
+          <td><div class="form-dots">${dots}</div></td>
+          <td><span class="pts">${t.pts}</span></td>
+          <td><span class="budget">$${t.budget}M</span></td>
+        </tr>`;
+    });
+  }
+
+  function ratingClass(r) {
+    if (!r) return 'rating-low';
+    if (r >= 80) return 'rating-high';
+    if (r >= 75) return 'rating-mid';
+    return 'rating-low';
+  }
+
+  function tagClass(tag) {
+    if (!tag) return '';
+    const t = tag.toLowerCase();
+    if (t.includes('copa')) return 'copa';
+    if (t.includes('liga')) return 'liga';
+    return 'pot';
+  }
+
+  function buildPlayerRows(players) {
+    return players.map((p, i) => {
+      const rc = ratingClass(p.rating);
+      const tagHtml = p.tag ? `<span class="player-tag ${tagClass(p.tag)}">${p.tag}</span>` : '';
+      const rHtml = p.rating
+        ? `<span class="player-rating ${rc}">${p.rating}</span>`
+        : `<span class="player-rating rating-low">—</span>`;
+      return `<div class="player-row">
+        <span class="player-num">${i+1}</span>
+        <div class="player-info"><span class="player-name">${p.name}</span>${tagHtml}</div>
+        ${rHtml}
+      </div>`;
+    }).join('');
+  }
+
+  function renderLineups() {
+    const grid = document.getElementById('lineup-grid');
+    grid.innerHTML = '';
+    lineups.forEach(l => {
+      const rated = l.players.filter(p => p.rating);
+      const avg = rated.length ? Math.round(rated.reduce((a,p)=>a+p.rating,0)/rated.length) : '—';
+      grid.innerHTML += `
+        <div class="lineup-card">
+          <div class="lineup-card-header" style="border-left:3px solid ${l.color}">
+            <span class="lineup-team" style="color:${l.color}">${l.team.toUpperCase()}</span>
+            <span class="lineup-count">Media: <b style="color:${l.color}">${avg}</b></span>
+          </div>
+          <div>${buildPlayerRows(l.players)}</div>
+        </div>`;
+    });
+  }
+
+  function renderMyTeam() {
+    const my = lineups.find(l => l.team === "Santa Teresa FC");
+    if (!my) return;
+    document.getElementById('my-squad-list').innerHTML = `
+      <div class="lineup-card" style="max-width:480px;">
+        <div class="lineup-card-header" style="border-left:3px solid var(--accent)">
+          <span class="lineup-team">SANTA TERESA FC</span>
+          <span class="lineup-count">20 jugadores</span>
+        </div>
+        <div>${buildPlayerRows(my.players)}</div>
+      </div>`;
+  }
+
+  function renderTransfers() {
+    const list = document.getElementById('transfer-list');
+    const filtered = activeFilter === 'all' ? transfers : transfers.filter(t => t.type === activeFilter);
+    document.getElementById('transfer-count').textContent = `${transfers.length} movimientos`;
+    list.innerHTML = '';
+    if (filtered.length === 0) {
+      list.innerHTML = `<div style="text-align:center;color:var(--muted);padding:40px;font-size:14px;">Sin movimientos registrados</div>`;
+      return;
+    }
+    filtered.forEach(t => {
+      list.innerHTML += `
+        <div class="transfer-row">
+          <span class="transfer-type ${t.type}">${t.type==='buy'?'COMPRA':'VENTA'}</span>
+          <div class="transfer-player">${t.player}<small>${t.date}</small></div>
+          <div class="transfer-club">${t.club}</div>
+          <div class="transfer-amount ${t.type}">${t.type==='buy'?'-':'+'}${t.amount}</div>
+        </div>`;
+    });
+  }
+
+  function filterTransfers(type, el) {
+    activeFilter = type;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    el.classList.add('active');
+    renderTransfers();
+  }
+
+  function openModal()  { document.getElementById('modal').classList.add('open'); }
+  function closeModal() { document.getElementById('modal').classList.remove('open'); }
+  document.getElementById('modal').addEventListener('click', function(e){ if(e.target===this) closeModal(); });
+
+  function addTransfer() {
+    const type   = document.getElementById('m-type').value;
+    const player = document.getElementById('m-player').value.trim();
+    const club   = document.getElementById('m-club').value.trim();
+    const amount = document.getElementById('m-amount').value.trim();
+    const date   = document.getElementById('m-date').value.trim();
+    if (!player || !club || !amount) return;
+    transfers.unshift({ type, player, club, amount, date: date || new Date().toLocaleDateString('es') });
+    closeModal();
+    ['m-player','m-club','m-amount','m-date'].forEach(id => document.getElementById(id).value='');
+    renderTransfers();
+  }
+
+  renderAll();
+</script>
+</body>
+</html>
